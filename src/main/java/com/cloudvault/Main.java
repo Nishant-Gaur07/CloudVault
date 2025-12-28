@@ -3,63 +3,56 @@ package com.cloudvault;
 import java.util.Scanner;
 
 public class Main {
+
     public static void main(String[] args) throws Exception {
-        DBService db = new DBService("jdbc:mysql://localhost:3306/cloud_vault", "root", "root@123");
+
+        DBService db = new DBService(
+                "jdbc:mysql://localhost:3306/cloud_vault",
+                "clouduser",
+                "cloud@123"
+        );
         db.createTable();
 
-        S3Service s3 = new S3Service("cloud-vault-nishant-2025", "us-east-1");
+        S3Service s3 = new S3Service(
+                "cloud-vault-nishant-2025",
+                "us-east-1"
+        );
 
         Scanner sc = new Scanner(System.in);
 
         while (true) {
-            System.out.println("\n1. Upload File");
-            System.out.println("2. Download File");
-            System.out.println("3. Delete File");
-            System.out.println("4. Exit");
+            System.out.println("\n1.Upload  2.Download  3.Delete  4.Exit");
+            int ch = sc.nextInt();
+            sc.nextLine();
 
-            int choice = sc.nextInt();
-            sc.nextLine(); // consume newline
-
-            switch (choice) {
-                case 1:
+            switch (ch) {
+                case 1 -> {
                     System.out.print("File path: ");
-                    String uploadPath = sc.nextLine();
+                    String path = sc.nextLine();
+                    System.out.print("File name(key): ");
+                    String name = sc.nextLine();
+                    s3.uploadFile(name, path);
+                    db.insertFile(name, name);
+                }
+                case 2 -> {
                     System.out.print("File name: ");
-                    String uploadName = sc.nextLine();
-                    s3.uploadFile(uploadName, uploadPath);
-                    db.insertFile(uploadName, uploadName);
-                    break;
-
-                case 2:
-                    System.out.print("File name: ");
-                    String downloadName = sc.nextLine();
+                    String name = sc.nextLine();
                     System.out.print("Download path: ");
-                    String downloadPath = sc.nextLine();
-                    String key = db.getS3Key(downloadName);
-                    if (key != null) {
-                        s3.downloadFile(key, downloadPath);
-                    } else {
-                        System.out.println("File not found in DB");
-                    }
-                    break;
-
-                case 3:
+                    String path = sc.nextLine();
+                    String key = db.getS3Key(name);
+                    if (key != null) s3.downloadFile(key, path);
+                    else System.out.println("Not found in DB");
+                }
+                case 3 -> {
                     System.out.print("File name: ");
-                    String deleteName = sc.nextLine();
-                    String deleteKey = db.getS3Key(deleteName);
-                    if (deleteKey != null) {
-                        s3.deleteFile(deleteKey);
-                        db.deleteFile(deleteName);
-                    } else {
-                        System.out.println("File not found in DB");
-                    }
-                    break;
-
-                case 4:
-                    System.exit(0);
-
-                default:
-                    System.out.println("Invalid choice. Please try again.");
+                    String name = sc.nextLine();
+                    String key = db.getS3Key(name);
+                    if (key != null) {
+                        s3.deleteFile(key);
+                        db.deleteFile(name);
+                    } else System.out.println("Not found in DB");
+                }
+                case 4 -> System.exit(0);
             }
         }
     }
